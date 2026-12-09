@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F5F9">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>我的健康记录</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+<style>
+:root{
+  --bg:#F2F5F9; --card:#FFFFFF; --ink:#16283B; --sub:#6B7A8C; --faint:#9AA7B5;
+  --line:#E9EEF4; --well:#F6F8FB;
+  --water:#1E90FF; --water-deep:#0F78E0; --water-soft:#EAF4FF;
+  --danger:#E5484D;
+  --c:#1E90FF;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+body.locked{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,p,ul{margin:0;padding:0}
+ul{list-style:none}
+.num{font-variant-numeric:tabular-nums}
+
+.page{
+  max-width:480px;margin:0 auto;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:14px;
+}
+
+/* 顶部 */
+.brand{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 0}
+.brand-name{font-size:15px;font-weight:700;color:var(--water-deep);letter-spacing:.5px}
+.brand-date{font-size:13px;color:var(--sub)}
+
+.card{
+  background:var(--card);border-radius:18px;padding:18px 16px;
+  box-shadow:0 1px 2px rgba(22,40,59,.04),0 6px 20px rgba(22,40,59,.04);
+}
+.profile{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.avatar{
+  flex:none;width:52px;height:52px;border-radius:50%;background:var(--water-soft);
+  display:flex;align-items:center;justify-content:center;font-size:28px;line-height:1;
+}
+.who{min-width:0;flex:1;display:flex;align-items:center;gap:10px}
+.nick{font-size:20px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.edit-btn{
+  flex:none;min-height:40px;padding:0 12px;border-radius:20px;
+  border:1.5px solid var(--line);background:#fff;color:var(--water-deep);
+  font-size:14px;font-weight:600;white-space:nowrap;
+}
+.edit-btn:active{background:var(--water-soft)}
+
+/* 日期栏 */
+.daybar{padding:14px 16px}
+.daybar .card-head{margin-bottom:10px}
+.pill-past{color:#A85D00;background:#FFF1DB}
+.day-row{display:flex;align-items:center;gap:8px}
+.day-nav{
+  flex:none;width:44px;height:44px;border-radius:12px;background:var(--well);color:var(--water-deep);
+  font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;
+}
+.day-nav:disabled{color:#C9D2DC;cursor:default}
+.day-nav:not(:disabled):active{background:var(--water-soft)}
+.day-input{
+  flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+  padding:0 10px;font-size:16px;text-align:center;outline:none;color:var(--ink);
+  -webkit-appearance:none;appearance:none;
+}
+.day-input:focus{border-color:var(--water)}
+.day-input::-webkit-date-and-time-value{text-align:center}
+.day-sum{font-size:14px;color:var(--sub);margin-top:10px;text-align:center}
+.day-note{
+  margin-top:10px;background:#FFF7E8;border-radius:12px;padding:8px 8px 8px 12px;
+  font-size:14px;color:#7A4A00;display:flex;align-items:center;gap:10px;
+}
+.day-note[hidden]{display:none}
+.day-note span{flex:1;min-width:0}
+.day-note button{
+  flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:var(--water);color:#fff;
+  font-size:14px;font-weight:600;white-space:nowrap;
+}
+
+/* 卡片标题 */
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.card-head h2{font-size:17px;font-weight:700}
+.pill{font-size:12px;color:var(--water-deep);background:var(--water-soft);padding:3px 10px;border-radius:12px;font-weight:600}
+.sub-title{font-size:13px;color:var(--sub);margin:18px 0 6px;font-weight:600}
+
+/* 饮水 */
+.water-body{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+.ring{flex:none;position:relative;width:124px;height:124px}
+.ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:#E6EEF7;stroke-width:11}
+.ring-bar{fill:none;stroke:var(--water);stroke-width:11;stroke-linecap:round;transition:stroke-dasharray .35s ease}
+.ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-pct{font-size:26px;font-weight:800;line-height:1.1}
+.ring-cap{font-size:11px;color:var(--sub)}
+.water-info{min-width:0;flex:1}
+.water-label{font-size:13px;color:var(--sub)}
+.water-total{font-size:36px;font-weight:800;color:var(--water);line-height:1.15;white-space:nowrap}
+.water-total small{font-size:14px;font-weight:600;color:var(--sub);margin-left:4px}
+.water-left{font-size:14px;margin-top:4px}
+.water-left b{color:var(--water-deep)}
+.water-left.done{color:var(--water-deep);font-weight:700}
+
+@media (max-width:360px){
+  .water-body{gap:12px}
+  .ring{width:104px;height:104px}
+  .ring-pct{font-size:22px}
+  .water-total{font-size:30px}
+}
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:52px;
+  border-radius:14px;font-size:17px;font-weight:700;transition:transform .08s ease,filter .15s ease;
+}
+.btn:active{transform:scale(.98);filter:brightness(.94)}
+.btn-water{background:var(--water);color:#fff;box-shadow:0 6px 16px rgba(30,144,255,.28)}
+.btn-sport{background:var(--c);color:#fff;min-height:48px;font-size:16px}
+.btn-card{background:#fff;color:var(--water-deep);border:1.5px solid var(--water);min-height:52px}
+.btn-ghost{background:var(--well);color:var(--sub);min-height:46px;font-size:16px;font-weight:600}
+.btn-primary{background:var(--water);color:#fff;min-height:46px;font-size:16px}
+
+/* 记录列表 */
+.log li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line);padding:6px 0}
+.log li:first-child{border-top:0}
+.log-time{flex:none;width:44px;font-size:14px;color:var(--sub)}
+.log-main{flex:1;min-width:0;font-size:15px}
+.log-main .line2{font-size:13px;color:var(--sub)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-weight:700;margin-right:8px}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.undo{
+  flex:none;width:40px;height:40px;border-radius:50%;color:var(--faint);
+  font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;
+}
+.undo:hover,.undo:active{background:#FDECEC;color:var(--danger)}
+.hint{font-size:14px;color:var(--faint);padding:8px 0 2px}
+
+/* 运动 */
+.sum{display:flex;flex-direction:column;gap:8px}
+.sum-item{background:var(--well);border-radius:12px;padding:10px 12px 10px 14px;border-left:4px solid var(--c)}
+.sum-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sum-name{font-weight:700;font-size:15px}
+.sum-val{font-size:15px;text-align:right}
+.sum-val b{font-weight:800}
+.sum-pace{font-size:13px;color:var(--sub);text-align:right;margin-top:2px}
+.sum-pace b{color:var(--c)}
+.empty{background:var(--well);border-radius:12px;padding:16px;text-align:center;color:var(--sub);font-size:15px}
+
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.chip{
+  min-height:44px;border-radius:12px;background:var(--well);font-size:14px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+  border:1.5px solid transparent;
+}
+.chip .dot{width:8px;height:8px}
+.chip[aria-pressed="true"]{background:var(--c);color:#fff}
+.chip[aria-pressed="true"] .dot{background:#fff}
+
+.fields{display:flex;gap:10px;margin:12px 0 10px}
+.field{flex:1;min-width:0;display:block}
+.field[hidden]{display:none}
+.field span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px;font-weight:600}
+.field input,.text-input{
+  width:100%;height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+  padding:0 12px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none;
+}
+.field input:focus{border-color:var(--c)}
+.text-input:focus{border-color:var(--water)}
+.field input::placeholder,.text-input::placeholder{color:#B5C0CC}
+.err{color:var(--danger);font-size:13px;min-height:0;margin:0 0 8px}
+.err:empty{display:none}
+
+.ver{text-align:center;font-size:12px;color:var(--faint);letter-spacing:.5px;margin-top:-2px}
+
+[hidden]{display:none!important}
+.app{display:flex;flex-direction:column;gap:14px}
+
+/* 练习版本提示 */
+.practice{background:#FFF7E8;color:#7A4A00;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5}
+
+/* 无法使用时的说明 */
+.gate h2{font-size:17px;font-weight:700;margin-bottom:8px}
+.gate p{font-size:15px;color:var(--sub)}
+
+/* 云端同步状态 */
+.syncbar{padding:10px 12px 10px 16px}
+.sync-row{display:flex;align-items:center;gap:10px}
+.sync-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--faint)}
+.sync-dot.ok{background:#1FA85F}
+.sync-dot.busy{background:var(--water)}
+.sync-dot.bad{background:var(--danger)}
+.sync-text{flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--sub)}
+.sync-text.bad{color:var(--danger)}
+.edit-btn:disabled{opacity:.5;cursor:default}
+
+/* 还没存上的记录 */
+.log li.pending{background:#FFF7E8;border-top:0;border-radius:10px;padding:6px 8px 6px 10px;margin:4px 0;flex-wrap:wrap;gap:8px}
+.log li.pending{justify-content:flex-end}
+.log li.pending .log-main{flex:1 1 8em}
+.pend-actions{flex:none;display:flex;align-items:center;gap:8px}
+.pend-state{flex:none;font-size:13px;font-weight:600;color:#7A4A00}
+.pend-btn{flex:none;min-height:36px;padding:0 12px;border-radius:18px;font-size:13px;font-weight:600;background:var(--water);color:#fff}
+.pend-btn.ghost{background:#fff;color:var(--sub);border:1.5px solid var(--line)}
+.undo:disabled{opacity:.4;cursor:default}
+.btn:disabled{opacity:.6;cursor:default}
+
+/* 操作结果提示 */
+.toast{
+  position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:448px;margin:0 auto;z-index:20;
+  display:flex;align-items:center;gap:8px;padding:10px 6px 10px 16px;border-radius:14px;
+  font-size:14px;font-weight:600;line-height:1.45;color:#fff;background:#16283B;box-shadow:0 8px 24px rgba(22,40,59,.28);
+}
+.toast.ok{background:#157F4A}
+.toast.bad{background:#C7353A}
+.toast span{flex:1;min-width:0}
+.toast button{flex:none;width:36px;height:36px;border-radius:50%;color:#fff;font-size:20px;line-height:1}
+
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+
+/* 弹窗 */
+.mask{
+  position:fixed;inset:0;background:rgba(15,30,50,.5);display:none;z-index:10;
+  align-items:center;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+}
+.mask.open{display:flex}
+.sheet{background:#fff;border-radius:20px;width:100%;max-width:400px;max-height:100%;overflow:auto;padding:20px;-webkit-overflow-scrolling:touch}
+.sheet h2{font-size:18px;font-weight:700;margin-bottom:14px}
+.sheet-tip{font-size:13px;color:var(--sub);margin-top:6px}
+.sheet-actions{display:flex;gap:10px;margin-top:16px}
+.sheet-actions .btn{flex:1}
+.card-img{
+  display:block;width:100%;height:auto;border-radius:14px;background:var(--bg);
+  box-shadow:0 2px 12px rgba(22,40,59,.12);
+  -webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;
+}
+.card-tip{text-align:center;font-size:13px;color:var(--sub);margin-top:10px}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <div class="brand">
+    <span class="brand-name">我的健康记录</span>
+    <span class="brand-date" id="todayText"></span>
+  </div>
+
+  <p class="practice" id="practiceNote">练习版本：暂时没有登录功能，请勿录入真实健康信息或分享链接</p>
+
+  <!-- 没有配置、没有私密链接或链接无效时显示 -->
+  <section class="card gate" id="gate" hidden>
+    <h2 id="gateTitle"></h2>
+    <p id="gateText"></p>
+  </section>
+
+  <!-- 云端同步状态 -->
+  <section class="card syncbar" id="syncBar" aria-label="云端同步" hidden>
+    <div class="sync-row">
+      <span class="sync-dot" id="syncDot" aria-hidden="true"></span>
+      <span class="sync-text" id="syncText" role="status">正在读取云端记录…</span>
+      <button type="button" class="edit-btn" id="refreshBtn">🔄 刷新记录</button>
+    </div>
+  </section>
+
+  <div class="app" id="app" hidden>
+  <section class="card profile" aria-label="个人信息">
+    <div class="avatar" aria-hidden="true">🌱</div>
+    <div class="who">
+      <h1 class="nick" id="nick">生活健康助手</h1>
+      <button type="button" class="edit-btn" id="editNick" aria-label="编辑昵称">✏️ 编辑</button>
+    </div>
+  </section>
+
+  <!-- 日期：默认今天，可选过去的日期查看或补记 -->
+  <section class="card daybar" aria-labelledby="dayTitle">
+    <div class="card-head">
+      <h2 id="dayTitle">📅 <span id="dayLabel"></span></h2>
+      <span class="pill" id="dayBadge">今天</span>
+    </div>
+    <div class="day-row">
+      <button type="button" class="day-nav" id="dayPrev" aria-label="前一天">‹</button>
+      <input type="date" class="day-input" id="dayInput" min="2000-01-01" aria-label="选择日期">
+      <button type="button" class="day-nav" id="dayNext" aria-label="后一天">›</button>
+    </div>
+    <div class="day-sum" id="daySum" aria-live="polite"></div>
+    <p class="err" id="dayErr" role="alert" style="text-align:center;margin:8px 0 0"></p>
+    <div class="day-note" id="dayNote" hidden>
+      <span id="dayNoteText"></span>
+      <button type="button" id="dayToday">回到今天</button>
+    </div>
+  </section>
+
+  <!-- 饮水 -->
+  <section class="card" aria-labelledby="waterTitle">
+    <div class="card-head">
+      <h2 id="waterTitle">💧 饮水</h2>
+      <span class="pill">目标 2000 毫升</span>
+    </div>
+    <div class="water-body" aria-live="polite">
+      <div class="ring">
+        <svg viewBox="0 0 124 124" aria-hidden="true">
+          <circle class="ring-track" cx="62" cy="62" r="52"/>
+          <circle class="ring-bar" id="ringBar" cx="62" cy="62" r="52"/>
+        </svg>
+        <div class="ring-text">
+          <span class="ring-pct num" id="waterPct">0%</span>
+          <span class="ring-cap">已完成</span>
+        </div>
+      </div>
+      <div class="water-info">
+        <div class="water-label" id="waterLabel">今日合计</div>
+        <div class="water-total num"><span id="waterTotal">0</span><small>毫升</small></div>
+        <div class="water-left" id="waterLeft"></div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-water" id="addWater">＋ 喝一杯 · 250 毫升</button>
+    <div class="sub-title" id="waterLogTitle">今日记录</div>
+    <ul class="log" id="waterLog"></ul>
+  </section>
+
+  <!-- 运动 -->
+  <section class="card" aria-labelledby="sportTitle">
+    <div class="card-head">
+      <h2 id="sportTitle">🏃 运动</h2>
+    </div>
+    <div class="sub-title" id="sportSumTitle" style="margin-top:0">今日合计</div>
+    <div id="sportSum" aria-live="polite"></div>
+
+    <div class="sub-title">记一次运动</div>
+    <div class="chips" id="chips" role="group" aria-label="选择运动项目"></div>
+    <form id="sportForm" novalidate>
+      <div class="fields">
+        <label class="field" id="kmField">
+          <span>公里</span>
+          <input id="kmInput" type="text" inputmode="decimal" autocomplete="off" placeholder="如 3.5" maxlength="7">
+        </label>
+        <label class="field">
+          <span>分钟</span>
+          <input id="minInput" type="text" inputmode="decimal" autocomplete="off" placeholder="如 30" maxlength="6">
+        </label>
+      </div>
+      <p class="err" id="sportErr" role="alert"></p>
+      <button type="submit" class="btn btn-sport" id="addSport">记录</button>
+    </form>
+
+    <div class="sub-title" id="sportLogTitle">今日记录</div>
+    <ul class="log" id="sportLog"></ul>
+  </section>
+
+  <button type="button" class="btn btn-card" id="makeCard">🖼️ 生成今日记录卡</button>
+  </div>
+  <p class="ver" id="appVersion">v0.2B</p>
+</main>
+
+<!-- 操作结果提示：成功会自动消失，失败要手动关闭 -->
+<div class="toast" id="toast" hidden>
+  <span id="toastText" role="status"></span>
+  <button type="button" id="toastClose" aria-label="关闭提示">×</button>
+</div>
+
+<!-- 修改昵称 -->
+<div class="mask" id="nickMask" role="dialog" aria-modal="true" aria-labelledby="nickDlgTitle">
+  <form class="sheet" id="nickForm" novalidate>
+    <h2 id="nickDlgTitle">修改昵称</h2>
+    <input class="text-input" id="nickInput" type="text" maxlength="12" autocomplete="off" placeholder="生活健康助手" aria-label="昵称">
+    <p class="sheet-tip">最多 12 个字；留空则恢复默认昵称。</p>
+    <p class="err" id="nickErr" role="alert" style="margin:8px 0 0"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost" data-close>取消</button>
+      <button type="submit" class="btn btn-primary" id="nickSave">保存</button>
+    </div>
+  </form>
+</div>
+
+<!-- 今日记录卡 -->
+<div class="mask" id="cardMask" role="dialog" aria-modal="true" aria-labelledby="cardDlgTitle">
+  <div class="sheet">
+    <h2 id="cardDlgTitle">今日记录卡</h2>
+    <img class="card-img" id="cardImg" alt="今日记录卡预览">
+    <p class="card-tip">手机上可长按图片保存</p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost" data-close>关闭</button>
+      <button type="button" class="btn btn-primary" id="saveCard">保存图片</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 配置 ---------- */
+  var VERSION = 'v0.2B';
+  var KEY = 'myHealthRecordSync.v1';      // 本机副本
+  var LINK_KEY = 'myHealthRecordSync.link'; // 本机记住的私密链接
+  // 云端服务（Supabase）的项目地址和公开密钥。这两项本来就是给公开页面用的，
+  // 单凭它们读不到记录；私密链接不写在这里。
+  var CLOUD_URL = 'https://fdtkcxhjkusvwskgtdns.supabase.co';
+  var CLOUD_KEY = 'sb_publishable_g69eVl0KMT4oKGFjUSEUyg_aZLGpnC4';
+  var DEFAULT_NICK = '生活健康助手';
+  var SITE_NAME = '我的健康记录';
+  var AVATAR = '🌱';
+  var CUP = 250, GOAL = 2000;
+  var WATER = '#1E90FF';
+  // distance: 记公里+分钟；pace: 显示配速
+  var SPORTS = [
+    { name: '跑步', distance: true, pace: true },
+    { name: '散步', distance: true },
+    { name: '骑行', distance: true },
+    { name: '拉伸' },
+    { name: '瑜伽' }
+  ];
+  // 与饮水蓝区分开的颜色，首次打开时随机分配给各项目，之后固定
+  var PALETTE = ['#F2711C', '#1FA85F', '#8B5CF6', '#E8478B', '#0EA5A0', '#D9920A'];
+  var FONT = '-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var SPORT_BY = {};
+  SPORTS.forEach(function (s) { SPORT_BY[s.name] = s; });
+
+  /* ---------- 工具 ---------- */
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  // 每条记录一个不重复的编号；重试时沿用同一个编号，云端不会多记
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var r = function () { return Math.random().toString(36).slice(2, 10); };
+    return Date.now().toString(36) + '-' + r() + r();
+  }
+  // 新记录和日期选择统一按北京时间（UTC+8）划分日期
+  var BJ = 8 * 3600 * 1000, DAY_MS = 86400000, MIN_DAY = '2000-01-01';
+  function okTs(n) { return isNum(n) && Math.abs(n) < 8e15; }
+  function utcOf(day) { return Date.parse(day + 'T00:00:00Z'); }
+  function bjDay(ts) { return new Date(ts + BJ).toISOString().slice(0, 10); }
+  function bjHHMM(ts) { var d = new Date(ts + BJ); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+  function today() { return bjDay(Date.now()); }
+  function isDay(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    var t = utcOf(s);
+    return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+  }
+  function shiftDay(day, n) { return new Date(utcOf(day) + n * DAY_MS).toISOString().slice(0, 10); }
+  function dayParts(day) {
+    var d = new Date(utcOf(day));
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: WEEK[d.getUTCDay()] };
+  }
+  function dayLabel(day) { var p = dayParts(day); return p.m + '月' + p.d + '日 ' + p.w; }
+  // 补记的记录不显示钟点
+  function recTime(r) { return r.back ? '补记' : bjHHMM(r.ts); }
+  function fmt(n) { return String(Math.round(n * 100) / 100); }
+  function isNum(n) { return typeof n === 'number' && isFinite(n); }
+  var WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  // 配速：总分钟 ÷ 总公里，显示为 分'秒"
+  function pace(min, km) {
+    if (!(km > 0)) return '';
+    var sec = Math.round(min / km * 60);
+    return Math.floor(sec / 60) + "'" + pad(sec % 60) + '"';
+  }
+  function cleanNick(v) {
+    var s = Array.from(String(v == null ? '' : v).trim()).slice(0, 12).join('');
+    return s || DEFAULT_NICK;
+  }
+
+  /* ---------- 本机副本：云端记录的缓存，加上还没存上的操作 ---------- */
+  var state, mode = 'ready', linkKey = '';
+  var undoing = {}, inflight = {}, cancelBusy = {};
+  var busy = 0, pulling = false, syncErr = '', lastPull = 0;
+
+  function validRec(r) {
+    if (!r || typeof r.id !== 'string' || !okTs(r.ts) || !isDay(r.day)) return false;
+    if (r.kind === 'water') return true;
+    if (r.kind !== 'workout' || !SPORT_BY[r.sport]) return false;
+    if (!isNum(r.min) || r.min <= 0) return false;
+    return !SPORT_BY[r.sport].distance || (isNum(r.km) && r.km > 0);
+  }
+  // 颜色由云端首次使用时随机分配并固定，各设备一致；这里只做校验和兜底
+  function cleanColors(c) {
+    var out = {}, used = [];
+    SPORTS.forEach(function (sp) {
+      var v = c && c[sp.name];
+      if (PALETTE.indexOf(v) >= 0 && used.indexOf(v) < 0) { out[sp.name] = v; used.push(v); }
+    });
+    var free = PALETTE.filter(function (x) { return used.indexOf(x) < 0; });
+    SPORTS.forEach(function (sp) { if (!out[sp.name]) out[sp.name] = free.shift() || PALETTE[0]; });
+    return out;
+  }
+  function blankState() {
+    return {
+      nickname: DEFAULT_NICK, colors: cleanColors(null), sport: SPORTS[0].name,
+      water: [], workouts: [], pending: [], cancel: [], loaded: false, syncedAt: 0
+    };
+  }
+  function loadState() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { raw = null; }
+    var s = blankState();
+    if (raw && typeof raw === 'object') {
+      if (typeof raw.nickname === 'string') s.nickname = cleanNick(raw.nickname);
+      s.colors = cleanColors(raw.colors);
+      if (SPORT_BY[raw.sport]) s.sport = raw.sport;
+      var ofKind = function (kind) { return function (r) { return validRec(r) && r.kind === kind; }; };
+      if (Array.isArray(raw.water)) s.water = raw.water.filter(ofKind('water'));
+      if (Array.isArray(raw.workouts)) s.workouts = raw.workouts.filter(ofKind('workout'));
+      if (Array.isArray(raw.pending)) {
+        raw.pending.forEach(function (p) {
+          // 重新打开页面时，上次没等到结果的一律算“未保存”，由刷新或重试来确认
+          if (p && validRec(p.rec)) s.pending.push({ rec: p.rec, status: inflight[p.rec.id] ? 'saving' : 'failed' });
+        });
+      }
+      if (Array.isArray(raw.cancel)) s.cancel = raw.cancel.filter(function (x) { return typeof x === 'string'; });
+      s.loaded = raw.loaded === true;
+      if (okTs(raw.syncedAt)) s.syncedAt = raw.syncedAt;
+    }
+    state = s;
+  }
+  function save() {
+    if (mode !== 'ready') return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 无痕模式等情况下忽略 */ }
+  }
+
+  /* ---------- 私密链接 ---------- */
+  // 链接形如 …/#k=一长串字符。“#”后面的部分只留在浏览器里，不会发给放网页的服务器。
+  function readLink() {
+    var m = /[#&]k=([A-Za-z0-9_-]{20,200})(?:&|$)/.exec(location.hash || '');
+    var stored = '';
+    try { stored = localStorage.getItem(LINK_KEY) || ''; } catch (e) { stored = ''; }
+    if (!m) return stored;
+    try {
+      if (stored && stored !== m[1]) localStorage.removeItem(KEY); // 换了链接，旧副本不再适用
+      localStorage.setItem(LINK_KEY, m[1]);
+    } catch (e) { /* 忽略 */ }
+    return m[1];
+  }
+  var GATES = {
+    noconfig: ['还没有接上云端', '这个版本的云端服务还没有配置好，暂时不能使用。'],
+    nolink: ['需要私密链接', '请用完整的私密链接打开本页。没有链接时不会显示任何记录。'],
+    badkey: ['私密链接无效', '这个链接无效或已经作废，本机保存的副本已清除。请用最新的私密链接重新打开。']
+  };
+  function showGate(kind) {
+    mode = kind;
+    $('gateTitle').textContent = GATES[kind][0];
+    $('gateText').textContent = GATES[kind][1];
+    $('gate').hidden = false;
+    $('syncBar').hidden = true;
+    $('app').hidden = true;
+    Array.prototype.forEach.call(document.querySelectorAll('.mask.open'), function (m) { m.classList.remove('open'); });
+    document.body.classList.remove('locked');
+  }
+  function lockOut() {
+    try { localStorage.removeItem(KEY); localStorage.removeItem(LINK_KEY); } catch (e) { /* 忽略 */ }
+    linkKey = '';
+    state = blankState();
+    showGate('badkey');
+  }
+
+  /* ---------- 云端 ---------- */
+  // 每次请求都带上私密链接里的那串字符，由云端核对；所有请求排队，一个一个发
+  function rpc(fn, args) {
+    var body = { p_key: linkKey };
+    Object.keys(args).forEach(function (k) { body[k] = args[k]; });
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    // 公开密钥放在 apikey 里；只有旧式（JWT 格式）的公开密钥才需要同时放进 Authorization
+    var headers = { 'Content-Type': 'application/json', 'apikey': CLOUD_KEY };
+    if (CLOUD_KEY.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + CLOUD_KEY;
+    return fetch(CLOUD_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST', cache: 'no-store', referrerPolicy: 'no-referrer',
+      headers: headers,
+      body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw { why: 'http', status: res.status };
+      return res.json();
+    }, function () {
+      clearTimeout(timer);
+      throw { why: 'net' };
+    }).then(function (j) {
+      if (!j || j.ok !== true || !j.state) throw { why: (j && typeof j.error === 'string') ? j.error : 'bad_reply' };
+      return j.state;
+    });
+  }
+  var chain = Promise.resolve();
+  function enqueue(fn, args) {
+    busy++; renderSync();
+    var run = function () { return rpc(fn, args); };
+    var p = chain.then(run, run);
+    var done = function () { busy--; renderSync(); };
+    p.then(done, done);
+    chain = p.then(function () {}, function () {});
+    return p;
+  }
+  function reason(e) {
+    var w = e && e.why;
+    if (w === 'net') return '连不上云端，请检查网络';
+    if (w === 'http') return '云端服务出错（代码 ' + e.status + '）';
+    if (w === 'bad_key') return '私密链接无效或已作废';
+    if (w === 'bad_record') return '云端没有接受这条记录';
+    if (w === 'full') return '云端的记录已满';
+    return '云端返回了无法识别的结果';
+  }
+  function gateIfBadKey(e) {
+    if (!e || e.why !== 'bad_key') return false;
+    lockOut();
+    return true;
+  }
+  function hasId(st, id) {
+    return Array.isArray(st.records) && st.records.some(function (r) { return r && r.id === id; });
+  }
+  // 用云端返回的完整内容替换本机副本
+  function applyCloud(st) {
+    if (mode !== 'ready') return;
+    var recs = Array.isArray(st.records) ? st.records.filter(validRec) : [];
+    var seen = {};
+    recs.forEach(function (r) { seen[r.id] = true; });
+    var shown = recs.filter(function (r) { return state.cancel.indexOf(r.id) < 0; });
+    state.water = shown.filter(function (r) { return r.kind === 'water'; });
+    state.workouts = shown.filter(function (r) { return r.kind === 'workout'; });
+    state.nickname = cleanNick(st.nickname);
+    state.colors = cleanColors(st.colors);
+    state.pending = state.pending.filter(function (p) { return !seen[p.rec.id]; }); // 云端已有的就是存上了
+    state.loaded = true;
+    state.syncedAt = Date.now();
+    syncErr = '';
+    save();
+  }
+
+  var toastTimer = 0;
+  function toast(kind, text) {
+    var t = $('toast');
+    clearTimeout(toastTimer);
+    t.className = 'toast' + (kind ? ' ' + kind : '');
+    $('toastText').textContent = text;
+    t.hidden = false;
+    if (kind !== 'bad') toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  $('toastClose').addEventListener('click', function () { clearTimeout(toastTimer); $('toast').hidden = true; });
+
+  function renderSync() {
+    if (mode !== 'ready') return;
+    var failed = state.pending.filter(function (p) { return p.status === 'failed'; }).length;
+    var kind, msg;
+    if (busy > 0) { kind = 'busy'; msg = state.loaded ? '正在连接云端…' : '正在读取云端记录…'; }
+    else if (syncErr) { kind = 'bad'; msg = syncErr; }
+    else if (failed) { kind = 'bad'; msg = '有 ' + failed + ' 条记录没有存上，请在列表里点“重试”或“放弃”'; }
+    else if (state.loaded) { kind = 'ok'; msg = '已和云端同步 · ' + bjHHMM(state.syncedAt); }
+    else { kind = 'busy'; msg = '正在读取云端记录…'; }
+    $('syncDot').className = 'sync-dot ' + kind;
+    $('syncText').className = 'sync-text' + (kind === 'bad' ? ' bad' : '');
+    $('syncText').textContent = msg;
+    $('refreshBtn').disabled = pulling;
+  }
+
+  // 读取云端最新记录
+  function refresh(manual) {
+    if (mode !== 'ready' || pulling) return;
+    pulling = true; lastPull = Date.now();
+    flushCancels();
+    enqueue('hr_pull', {}).then(function (st) {
+      pulling = false;
+      applyCloud(st); render();
+      if (manual) toast('ok', '已刷新，下面是云端最新的记录');
+    }, function (e) {
+      pulling = false;
+      if (gateIfBadKey(e)) return;
+      syncErr = state.loaded
+        ? '刷新失败：' + reason(e) + '。下面是上次同步的内容（' + bjHHMM(state.syncedAt) + '）'
+        : '读取失败：' + reason(e) + '。请点“刷新记录”重试';
+      render();
+      if (manual) toast('bad', '刷新失败：' + reason(e));
+    });
+  }
+  $('refreshBtn').addEventListener('click', function () { refresh(true); });
+
+  // 新增记录：先作为“保存中”列出，云端确认后才计入合计；失败则留在列表里等重试
+  function findPending(id) {
+    for (var i = 0; i < state.pending.length; i++) if (state.pending[i].rec.id === id) return state.pending[i];
+    return null;
+  }
+  function dropPending(id) {
+    state.pending = state.pending.filter(function (p) { return p.rec.id !== id; });
+  }
+  function addRecord(rec) {
+    state.pending.push({ rec: rec, status: 'saving' });
+    sendAdd(rec.id);
+  }
+  function sendAdd(id) {
+    var p = findPending(id);
+    if (!p || inflight[id]) return;
+    var rec = p.rec;
+    p.status = 'saving'; inflight[id] = true;
+    save(); render();
+    enqueue('hr_add', { p_rec: rec }).then(function (st) {
+      delete inflight[id];
+      var kept = hasId(st, id);
+      dropPending(id);
+      applyCloud(st); render();
+      if (kept) toast('ok', '已保存到云端');
+      else toast('bad', '这条记录之前已经撤销或放弃，没有记上');
+    }, function (e) {
+      delete inflight[id];
+      if (gateIfBadKey(e)) return;
+      var q = findPending(id);
+      if (q) q.status = 'failed';
+      save(); render();
+      toast('bad', '保存失败：' + reason(e) + '。这一条还没有记上，请在列表里点“重试”');
+    });
+  }
+  // 放弃一条没存上的记录：通知云端作废这个编号，即使它其实已经存上也会被撤掉
+  function giveUp(id) {
+    if (inflight[id]) return;
+    dropPending(id);
+    if (state.cancel.indexOf(id) < 0) state.cancel.push(id);
+    save(); render();
+    toast('', '已放弃这一条');
+    flushCancels();
+  }
+  function flushCancels() {
+    state.cancel.slice().forEach(function (id) {
+      if (cancelBusy[id]) return;
+      cancelBusy[id] = true;
+      enqueue('hr_undo', { p_id: id }).then(function (st) {
+        delete cancelBusy[id];
+        state.cancel = state.cancel.filter(function (x) { return x !== id; });
+        applyCloud(st); render();
+      }, function (e) {
+        delete cancelBusy[id];
+        if (gateIfBadKey(e)) return;
+        renderSync();
+      });
+    });
+  }
+  // 撤销一条已保存的记录
+  function undoRecord(id) {
+    if (undoing[id]) return;
+    undoing[id] = true; render();
+    enqueue('hr_undo', { p_id: id }).then(function (st) {
+      delete undoing[id];
+      applyCloud(st); render();
+      toast('ok', '已撤销');
+    }, function (e) {
+      delete undoing[id];
+      if (gateIfBadKey(e)) return;
+      render();
+      toast('bad', '撤销失败：' + reason(e) + '。这条记录还在，请再点一次 ×');
+    });
+  }
+
+  /* ---------- 某一天的数据 ---------- */
+  var selDay = null; // null = 今天；否则是选中的过去日期（不保存，重新打开回到今天）
+  function dayData(k) {
+    var byNewest = function (a, b) { return b.ts - a.ts; };
+    var water = state.water.filter(function (r) { return r.day === k; }).sort(byNewest);
+    var workouts = state.workouts.filter(function (r) { return r.day === k; }).sort(byNewest);
+    var total = water.reduce(function (a, r) { return a + (isNum(r.ml) ? r.ml : CUP); }, 0);
+    var sums = [];
+    SPORTS.forEach(function (sp) {
+      var list = workouts.filter(function (r) { return r.sport === sp.name; });
+      if (!list.length) return;
+      sums.push({
+        sp: sp, color: state.colors[sp.name], count: list.length,
+        km: list.reduce(function (a, r) { return a + (r.km || 0); }, 0),
+        min: list.reduce(function (a, r) { return a + r.min; }, 0)
+      });
+    });
+    var pend = state.pending.filter(function (p) { return p.rec.day === k; });
+    return {
+      pendWater: pend.filter(function (p) { return p.rec.kind === 'water'; }),
+      pendWorkouts: pend.filter(function (p) { return p.rec.kind === 'workout'; }),
+      water: water, workouts: workouts, sums: sums, total: total,
+      pct: Math.round(total / GOAL * 100), remain: Math.max(0, GOAL - total), over: Math.max(0, total - GOAL)
+    };
+  }
+
+  /* ---------- 渲染 ---------- */
+  var RING_C = 2 * Math.PI * 52;
+  var renderedDay = '';
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function undoBtn(kind, id) {
+    var b = el('button', 'undo', '×');
+    b.type = 'button';
+    b.setAttribute('aria-label', '撤销这条记录');
+    b.dataset.kind = kind; b.dataset.id = id;
+    if (undoing[id]) { b.disabled = true; b.textContent = '…'; b.setAttribute('aria-label', '正在撤销'); }
+    return b;
+  }
+  // 还没存上的记录：不计入合计，明确标出状态
+  function pendingLi(p, text, color) {
+    var li = el('li', 'pending');
+    if (color) li.style.setProperty('--c', color);
+    li.dataset.pending = p.rec.id;
+    li.appendChild(el('span', 'log-main num', text));
+    var box = el('span', 'pend-actions');
+    li.appendChild(box);
+    if (p.status === 'saving') {
+      box.appendChild(el('span', 'pend-state', '保存中…'));
+      return li;
+    }
+    box.appendChild(el('span', 'pend-state', '未保存'));
+    [['retry', '重试', 'pend-btn'], ['giveup', '放弃', 'pend-btn ghost']].forEach(function (a) {
+      var b = el('button', a[2], a[1]);
+      b.type = 'button'; b.dataset.act = a[0]; b.dataset.id = p.rec.id;
+      box.appendChild(b);
+    });
+    return li;
+  }
+
+  function render() {
+    if (mode !== 'ready') return;
+    $('app').hidden = !state.loaded;
+    renderSync();
+    var t = today();
+    if (selDay && selDay >= t) selDay = null;
+    var day = selDay || t, isToday = day === t;
+    var d = dayData(day);
+    var W = isToday ? '今日' : '当日';
+    renderedDay = t;
+    $('todayText').textContent = dayLabel(t);
+    $('nick').textContent = state.nickname;
+
+    // 日期栏
+    $('dayLabel').textContent = dayLabel(day);
+    var badge = $('dayBadge');
+    badge.textContent = isToday ? '今天' : '历史';
+    badge.className = isToday ? 'pill' : 'pill pill-past';
+    var inp = $('dayInput');
+    inp.max = t;
+    if (inp.value !== day) inp.value = day;
+    $('dayNext').disabled = isToday;
+    $('dayPrev').disabled = day <= MIN_DAY;
+    var parts = [];
+    if (d.total > 0) parts.push('饮水 ' + d.total + ' 毫升');
+    if (d.workouts.length) parts.push('运动 ' + d.workouts.length + ' 次');
+    $('daySum').textContent = parts.length ? parts.join(' · ') : '暂无记录';
+    $('dayErr').textContent = '';
+    $('dayNote').hidden = isToday;
+    $('dayNoteText').textContent = isToday ? '' : '现在记的内容会补到 ' + dayLabel(day) + '，不计入今天。';
+
+    // 饮水
+    $('waterTotal').textContent = d.total;
+    $('waterPct').textContent = d.pct + '%';
+    var bar = $('ringBar');
+    var p = Math.min(1, d.total / GOAL);
+    bar.style.visibility = p > 0 ? 'visible' : 'hidden';
+    bar.setAttribute('stroke-dasharray', (RING_C * p).toFixed(2) + ' ' + RING_C.toFixed(2));
+    var left = $('waterLeft');
+    left.textContent = '';
+    if (d.remain > 0) {
+      left.className = 'water-left';
+      left.appendChild(document.createTextNode('还差 '));
+      left.appendChild(el('b', 'num', d.remain));
+      left.appendChild(document.createTextNode(' 毫升'));
+    } else {
+      left.className = 'water-left done';
+      left.textContent = d.over > 0 ? '已达标 🎉 超出 ' + d.over + ' 毫升' : '已达标 🎉';
+    }
+    $('waterLabel').textContent = W + '合计';
+    $('addWater').textContent = isToday ? '＋ 喝一杯 · 250 毫升' : '＋ 补记一杯 · 250 毫升';
+    $('waterLogTitle').textContent = d.water.length ? W + '记录（' + d.water.length + ' 杯）' : W + '记录';
+    var wl = $('waterLog');
+    wl.textContent = '';
+    d.pendWater.forEach(function (p) { wl.appendChild(pendingLi(p, CUP + ' 毫升')); });
+    if (!d.water.length && !d.pendWater.length) {
+      wl.appendChild(el('li', 'hint', isToday ? '还没有喝水记录，点上面的按钮记第一杯' : '暂无记录'));
+    }
+    d.water.forEach(function (r) {
+      var li = el('li');
+      li.appendChild(el('span', 'log-time num', recTime(r)));
+      li.appendChild(el('span', 'log-main num', (isNum(r.ml) ? r.ml : CUP) + ' 毫升'));
+      li.appendChild(undoBtn('water', r.id));
+      wl.appendChild(li);
+    });
+
+    // 运动合计
+    $('sportSumTitle').textContent = W + '合计';
+    $('sportLogTitle').textContent = W + '记录';
+    var sum = $('sportSum');
+    sum.textContent = '';
+    if (!d.sums.length) {
+      sum.appendChild(el('div', 'empty', isToday ? '今日暂无运动记录' : '暂无记录'));
+    } else {
+      var box = el('div', 'sum');
+      d.sums.forEach(function (s) {
+        var item = el('div', 'sum-item');
+        item.style.setProperty('--c', s.color);
+        var row = el('div', 'sum-row');
+        row.appendChild(el('span', 'sum-name', s.sp.name));
+        var val = el('span', 'sum-val num');
+        if (s.sp.distance) {
+          val.appendChild(el('b', '', fmt(s.km)));
+          val.appendChild(document.createTextNode(' 公里 · '));
+        }
+        val.appendChild(el('b', '', fmt(s.min)));
+        val.appendChild(document.createTextNode(' 分钟'));
+        row.appendChild(val);
+        item.appendChild(row);
+        if (s.sp.pace) {
+          var pc = el('div', 'sum-pace num');
+          pc.appendChild(document.createTextNode(W + '平均配速 '));
+          pc.appendChild(el('b', '', pace(s.min, s.km)));
+          pc.appendChild(document.createTextNode(' /公里'));
+          item.appendChild(pc);
+        }
+        box.appendChild(item);
+      });
+      sum.appendChild(box);
+    }
+
+    // 项目切换与输入
+    var cur = SPORT_BY[state.sport];
+    var chips = $('chips');
+    chips.textContent = '';
+    SPORTS.forEach(function (sp) {
+      var b = el('button', 'chip');
+      b.type = 'button';
+      b.dataset.sport = sp.name;
+      b.style.setProperty('--c', state.colors[sp.name]);
+      b.setAttribute('aria-pressed', sp.name === cur.name ? 'true' : 'false');
+      b.appendChild(el('span', 'dot'));
+      b.appendChild(document.createTextNode(sp.name));
+      chips.appendChild(b);
+    });
+    $('sportForm').style.setProperty('--c', state.colors[cur.name]);
+    $('kmField').hidden = !cur.distance;
+    $('addSport').textContent = (isToday ? '记录' : '补记') + cur.name;
+
+    // 运动记录
+    var sl = $('sportLog');
+    sl.textContent = '';
+    d.pendWorkouts.forEach(function (p) {
+      var r = p.rec, psp = SPORT_BY[r.sport];
+      var text = psp.name + ' ' + (psp.distance ? fmt(r.km) + ' 公里 · ' : '') + fmt(r.min) + ' 分钟';
+      sl.appendChild(pendingLi(p, text, state.colors[psp.name]));
+    });
+    if (!d.workouts.length && !d.pendWorkouts.length) {
+      sl.appendChild(el('li', 'hint', isToday ? '今日暂无运动记录' : '暂无记录'));
+    }
+    d.workouts.forEach(function (r) {
+      var sp = SPORT_BY[r.sport];
+      var li = el('li');
+      li.style.setProperty('--c', state.colors[sp.name]);
+      li.appendChild(el('span', 'log-time num', recTime(r)));
+      var main = el('div', 'log-main num');
+      var l1 = el('div');
+      var tag = el('span', 'tag');
+      tag.appendChild(el('span', 'dot'));
+      tag.appendChild(document.createTextNode(sp.name));
+      l1.appendChild(tag);
+      l1.appendChild(document.createTextNode((sp.distance ? fmt(r.km) + ' 公里 · ' : '') + fmt(r.min) + ' 分钟'));
+      main.appendChild(l1);
+      if (sp.pace) main.appendChild(el('div', 'line2', '配速 ' + pace(r.min, r.km) + ' /公里'));
+      li.appendChild(main);
+      li.appendChild(undoBtn('workout', r.id));
+      sl.appendChild(li);
+    });
+  }
+
+  /* ---------- 操作 ---------- */
+  function parseNum(v) {
+    var s = String(v).trim().replace(/[。．，,]/g, '.');
+    if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
+    return parseFloat(s);
+  }
+
+  // 新记录：归到当前选中的日期（默认今天，按北京时间）；选的是过去的日期就标为补记
+  function newRec(kind) {
+    var t = today(), day = (selDay && selDay < t) ? selDay : t;
+    var r = { id: uid(), kind: kind, ts: Date.now(), day: day };
+    if (day !== t) r.back = true;
+    return r;
+  }
+  function setDay(v) {
+    var t = today();
+    if (isDay(v) && v < MIN_DAY) v = MIN_DAY;
+    selDay = (isDay(v) && v < t) ? v : null;
+    $('sportErr').textContent = '';
+    render();
+  }
+  $('dayPrev').addEventListener('click', function () { setDay(shiftDay(selDay || today(), -1)); });
+  $('dayNext').addEventListener('click', function () { setDay(shiftDay(selDay || today(), 1)); });
+  $('dayToday').addEventListener('click', function () { setDay(null); });
+  $('dayInput').addEventListener('change', function () {
+    var v = this.value, future = isDay(v) && v > today();
+    setDay(v);
+    if (future) $('dayErr').textContent = '不能选择未来的日期，已回到今天';
+  });
+
+  $('addWater').addEventListener('click', function () {
+    var rec = newRec('water');
+    rec.ml = CUP;
+    addRecord(rec);
+  });
+
+  document.addEventListener('click', function (e) {
+    if (mode !== 'ready' || !e.target.closest) return;
+    var u = e.target.closest('.undo');
+    if (u) { undoRecord(u.dataset.id); return; }
+    var a = e.target.closest('[data-act]');
+    if (!a) return;
+    if (a.dataset.act === 'retry') sendAdd(a.dataset.id);
+    else if (a.dataset.act === 'giveup') giveUp(a.dataset.id);
+  });
+
+  $('chips').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.chip') : null;
+    if (!b || !SPORT_BY[b.dataset.sport]) return;
+    state.sport = b.dataset.sport;
+    $('sportErr').textContent = '';
+    save(); render();
+  });
+
+  $('sportForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var sp = SPORT_BY[state.sport];
+    var err = $('sportErr');
+    var rec = newRec('workout');
+    rec.sport = sp.name;
+    if (sp.distance) {
+      var km = parseNum($('kmInput').value);
+      if (!(km > 0) || km > 1000) { err.textContent = '请填写公里数（大于 0 的数字）'; $('kmInput').focus(); return; }
+      rec.km = Math.round(km * 100) / 100;
+      if (!(rec.km > 0)) { err.textContent = '公里数太小了，至少 0.01'; $('kmInput').focus(); return; }
+    }
+    var min = parseNum($('minInput').value);
+    if (!(min > 0) || min > 1440) { err.textContent = '请填写分钟数（大于 0 的数字）'; $('minInput').focus(); return; }
+    rec.min = Math.round(min * 10) / 10;
+    if (!(rec.min > 0)) { err.textContent = '分钟数太小了，至少 0.1'; $('minInput').focus(); return; }
+    err.textContent = '';
+    $('kmInput').value = ''; $('minInput').value = '';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    addRecord(rec);
+  });
+
+  /* ---------- 弹窗 ---------- */
+  var lastFocus = null;
+  function openMask(m) {
+    lastFocus = document.activeElement;
+    m.classList.add('open');
+    document.body.classList.add('locked');
+  }
+  function closeMask(m) {
+    m.classList.remove('open');
+    if (!document.querySelector('.mask.open')) document.body.classList.remove('locked');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.mask'), function (m) {
+    m.addEventListener('click', function (e) {
+      if (e.target === m || (e.target.closest && e.target.closest('[data-close]'))) closeMask(m);
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var m = document.querySelector('.mask.open');
+    if (m) closeMask(m);
+  });
+
+  // 昵称：云端保存成功后才更新显示
+  $('editNick').addEventListener('click', function () {
+    var input = $('nickInput');
+    input.value = state.nickname;
+    $('nickErr').textContent = '';
+    openMask($('nickMask'));
+    input.focus(); input.select();
+  });
+  $('nickForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('nickSave');
+    if (btn.disabled) return;
+    var nick = cleanNick($('nickInput').value);
+    btn.disabled = true; btn.textContent = '保存中…';
+    $('nickErr').textContent = '';
+    var restore = function () { btn.disabled = false; btn.textContent = '保存'; };
+    enqueue('hr_profile', { p_nickname: nick === DEFAULT_NICK ? '' : nick }).then(function (st) {
+      restore();
+      applyCloud(st); render();
+      closeMask($('nickMask'));
+      toast('ok', '昵称已保存到云端');
+    }, function (err) {
+      restore();
+      if (gateIfBadKey(err)) return;
+      $('nickErr').textContent = '保存失败：' + reason(err) + '。昵称没有改，请重试。';
+    });
+  });
+
+  /* ---------- 今日记录卡（Canvas 绘制，预览与保存为同一张图） ---------- */
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function fitText(c, text, maxW) {
+    if (c.measureText(text).width <= maxW) return text;
+    var chars = Array.from(text);
+    while (chars.length > 1 && c.measureText(chars.join('') + '…').width > maxW) chars.pop();
+    return chars.join('') + '…';
+  }
+
+  function drawCard() {
+    var d = dayData(today());
+    var dp = dayParts(today());
+    var S = 3, W = 360, P = 20, IW = W - P * 2;
+    var HEAD = 100, WATER_H = 152, GAP = 12, FOOT = 48;
+    var rowH = function (s) { return s.sp.pace ? 60 : 44; };
+    var rowsH = d.sums.length ? d.sums.reduce(function (a, s) { return a + rowH(s); }, 0) : 56;
+    var SPORT_H = 46 + rowsH + 8;
+    var H = HEAD + WATER_H + GAP + SPORT_H + FOOT;
+
+    var cv = document.createElement('canvas');
+    cv.width = W * S; cv.height = H * S;
+    var c = cv.getContext('2d');
+    c.scale(S, S);
+    var INK = '#16283B', SUB = '#6B7A8C', FAINT = '#9AA7B5';
+    var font = function (w, px) { c.font = w + ' ' + px + 'px ' + FONT; };
+
+    // 背景
+    var g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#D6EBFF'); g.addColorStop(0.42, '#EEF5FC'); g.addColorStop(1, '#F2F5F9');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+
+    // 头像、昵称、日期
+    c.fillStyle = '#FFFFFF';
+    c.beginPath(); c.arc(P + 28, 50, 28, 0, Math.PI * 2); c.fill();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = INK; font('400', 30);
+    c.fillText(AVATAR, P + 28, 52);
+    c.textAlign = 'left';
+    font('700', 20);
+    c.fillText(fitText(c, state.nickname, W - P - (P + 70)), P + 70, 40);
+    c.fillStyle = SUB; font('400', 13);
+    c.fillText(dp.y + '年' + dp.m + '月' + dp.d + '日 ' + dp.w, P + 70, 64);
+
+    // 饮水
+    var y0 = HEAD;
+    c.fillStyle = '#FFFFFF'; roundRect(c, P, y0, IW, WATER_H, 18); c.fill();
+    c.fillStyle = INK; font('700', 15);
+    c.fillText('💧 饮水', P + 16, y0 + 26);
+    c.textAlign = 'right'; c.fillStyle = SUB; font('400', 12);
+    c.fillText('目标 ' + GOAL + ' 毫升', W - P - 16, y0 + 26);
+    var cx = P + 16 + 44, cy = y0 + 94, R = 38;
+    c.lineWidth = 9; c.strokeStyle = '#E6EEF7';
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+    var p = Math.min(1, d.total / GOAL);
+    if (p > 0) {
+      c.strokeStyle = WATER; c.lineCap = 'round';
+      c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); c.stroke();
+    }
+    c.textAlign = 'center'; c.fillStyle = INK; font('800', 18);
+    c.fillText(d.pct + '%', cx, cy + 1);
+    var tx = cx + R + 26;
+    c.textAlign = 'left'; c.fillStyle = SUB; font('400', 12);
+    c.fillText('今日合计', tx, y0 + 66);
+    c.fillStyle = WATER; font('800', 30);
+    var totalStr = String(d.total);
+    c.fillText(totalStr, tx, y0 + 95);
+    var tw = c.measureText(totalStr).width;
+    c.fillStyle = SUB; font('600', 13);
+    c.fillText('毫升', tx + tw + 5, y0 + 99);
+    font('600', 13);
+    if (d.remain > 0) { c.fillStyle = INK; c.fillText('还差 ' + d.remain + ' 毫升', tx, y0 + 124); }
+    else { c.fillStyle = '#0F78E0'; c.fillText(d.over > 0 ? '已达标 · 超出 ' + d.over + ' 毫升' : '已达标 · 完成今日目标', tx, y0 + 124); }
+
+    // 运动
+    var y1 = y0 + WATER_H + GAP;
+    c.fillStyle = '#FFFFFF'; roundRect(c, P, y1, IW, SPORT_H, 18); c.fill();
+    c.fillStyle = INK; font('700', 15); c.textAlign = 'left';
+    c.fillText('🏃 运动', P + 16, y1 + 26);
+    var y = y1 + 46;
+    if (!d.sums.length) {
+      c.textAlign = 'center'; c.fillStyle = SUB; font('400', 14);
+      c.fillText('今日暂无运动记录', W / 2, y + 24);
+    }
+    d.sums.forEach(function (s, i) {
+      var h = rowH(s);
+      if (i > 0) { c.fillStyle = '#EEF2F6'; c.fillRect(P + 16, y, IW - 32, 1); }
+      var ly = s.sp.pace ? y + 21 : y + h / 2;
+      c.fillStyle = s.color;
+      c.beginPath(); c.arc(P + 21, ly, 5, 0, Math.PI * 2); c.fill();
+      c.textAlign = 'left'; c.fillStyle = INK; font('700', 15);
+      c.fillText(s.sp.name, P + 34, ly + 1);
+      c.textAlign = 'right'; font('600', 14);
+      c.fillText((s.sp.distance ? fmt(s.km) + ' 公里 · ' : '') + fmt(s.min) + ' 分钟', W - P - 16, ly + 1);
+      if (s.sp.pace) {
+        c.fillStyle = SUB; font('400', 12);
+        c.fillText('今日平均配速 ' + pace(s.min, s.km) + ' /公里', W - P - 16, y + 42);
+      }
+      y += h;
+    });
+
+    // 页脚
+    c.textAlign = 'center'; c.fillStyle = FAINT; font('400', 12);
+    c.fillText(AVATAR + ' ' + SITE_NAME, W / 2, H - FOOT / 2);
+    return cv;
+  }
+
+  var cardCanvas = null;
+  $('makeCard').addEventListener('click', function () {
+    cardCanvas = drawCard();
+    var img = $('cardImg');
+    img.width = cardCanvas.width; img.height = cardCanvas.height;
+    img.src = cardCanvas.toDataURL('image/png');
+    openMask($('cardMask'));
+  });
+  $('saveCard').addEventListener('click', function () {
+    if (!cardCanvas) return;
+    var name = '今日记录卡-' + today() + '.png';
+    var go = function (href, revoke) {
+      var a = document.createElement('a');
+      a.href = href; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      if (revoke) setTimeout(function () { URL.revokeObjectURL(href); }, 4000);
+    };
+    if (cardCanvas.toBlob && window.URL && URL.createObjectURL) {
+      cardCanvas.toBlob(function (blob) {
+        if (blob) go(URL.createObjectURL(blob), true); else go($('cardImg').src, false);
+      }, 'image/png');
+    } else {
+      go($('cardImg').src, false);
+    }
+  });
+
+  /* ---------- 启动 ---------- */
+  $('appVersion').textContent = VERSION;
+  state = blankState();
+  if (!CLOUD_URL || !CLOUD_KEY) {
+    showGate('noconfig');
+  } else {
+    linkKey = readLink();
+    if (!linkKey) {
+      showGate('nolink');
+    } else {
+      loadState();
+      $('syncBar').hidden = false;
+      render();
+      refresh(false);
+    }
+  }
+
+  // 跨天后自动切换到新的一天；回到页面、恢复联网时读取云端最新记录
+  function refreshIfNewDay() { if (mode === 'ready' && today() !== renderedDay) render(); }
+  function comeBack() {
+    if (document.hidden || mode !== 'ready') return;
+    refreshIfNewDay();
+    if (Date.now() - lastPull > 5000) refresh(false);
+  }
+  document.addEventListener('visibilitychange', comeBack);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) comeBack(); });
+  window.addEventListener('online', comeBack);
+  setInterval(refreshIfNewDay, 30000);
+  // 同一浏览器的其他标签页有改动时跟着更新；私密链接变了就重新载入
+  window.addEventListener('storage', function (e) {
+    if (e.key === LINK_KEY || e.key === null) { location.reload(); return; }
+    if (e.key === KEY && mode === 'ready') { loadState(); render(); }
+  });
+  window.addEventListener('hashchange', function () { location.reload(); });
+})();
+</script>
+</body>
+</html>
