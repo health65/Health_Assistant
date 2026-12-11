@@ -184,6 +184,17 @@ ul{list-style:none}
 
 .ver{text-align:center;font-size:12px;color:var(--faint);letter-spacing:.5px;margin-top:-2px}
 
+/* 这一天的目标（可以点开修改）和自己填的喝水量 */
+.goal-btn{
+  flex:none;min-height:36px;padding:0 12px;border-radius:18px;background:var(--water-soft);color:var(--water-deep);
+  font-size:13px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;
+}
+.goal-btn:active{filter:brightness(.95)}
+.ml-row{display:flex;gap:10px;margin-top:10px}
+.ml-row .text-input{flex:1;min-width:0}
+.ml-row .btn{flex:none;width:auto;min-width:92px;min-height:48px;padding:0 16px;font-size:16px}
+.btn-water2{background:#fff;color:var(--water-deep);border:1.5px solid var(--water)}
+
 [hidden]{display:none!important}
 .app{display:flex;flex-direction:column;gap:14px}
 
@@ -306,7 +317,7 @@ ul{list-style:none}
   <section class="card" aria-labelledby="waterTitle">
     <div class="card-head">
       <h2 id="waterTitle">💧 饮水</h2>
-      <span class="pill">目标 2000 毫升</span>
+      <button type="button" class="goal-btn" id="goalBtn" aria-label="修改这一天的喝水目标">目标 <span class="num" id="goalVal"></span> 毫升 ✏️</button>
     </div>
     <div class="water-body" aria-live="polite">
       <div class="ring">
@@ -326,6 +337,11 @@ ul{list-style:none}
       </div>
     </div>
     <button type="button" class="btn btn-water" id="addWater">＋ 喝一杯 · 250 毫升</button>
+    <form class="ml-row" id="mlForm" novalidate>
+      <input class="text-input" id="mlInput" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="自己填毫升数" aria-label="这一次喝了多少毫升">
+      <button type="submit" class="btn btn-water2" id="addMl">记录</button>
+    </form>
+    <p class="err" id="waterErr" role="alert" style="margin:8px 0 0"></p>
     <div class="sub-title" id="waterLogTitle">今日记录</div>
     <ul class="log" id="waterLog"></ul>
   </section>
@@ -361,7 +377,7 @@ ul{list-style:none}
 
   <button type="button" class="btn btn-card" id="makeCard">🖼️ 生成今日记录卡</button>
   </div>
-  <p class="ver" id="appVersion">v0.2B</p>
+  <p class="ver" id="appVersion">v0.3B</p>
 </main>
 
 <!-- 操作结果提示：成功会自动消失，失败要手动关闭 -->
@@ -384,6 +400,20 @@ ul{list-style:none}
   </form>
 </div>
 
+<!-- 修改某一天的目标 -->
+<div class="mask" id="goalMask" role="dialog" aria-modal="true" aria-labelledby="goalDlgTitle">
+  <form class="sheet" id="goalForm" novalidate>
+    <h2 id="goalDlgTitle">修改目标</h2>
+    <input class="text-input" id="goalInput" type="text" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="这一天的喝水目标（毫升）">
+    <p class="sheet-tip" id="goalTip"></p>
+    <p class="err" id="goalErr" role="alert" style="margin:8px 0 0"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost" data-close>取消</button>
+      <button type="submit" class="btn btn-primary" id="goalSave">保存</button>
+    </div>
+  </form>
+</div>
+
 <!-- 今日记录卡 -->
 <div class="mask" id="cardMask" role="dialog" aria-modal="true" aria-labelledby="cardDlgTitle">
   <div class="sheet">
@@ -402,7 +432,7 @@ ul{list-style:none}
   'use strict';
 
   /* ---------- 配置 ---------- */
-  var VERSION = 'v0.2B';
+  var VERSION = 'v0.3B';
   var KEY = 'myHealthRecordSync.v1';      // 本机副本
   var LINK_KEY = 'myHealthRecordSync.link'; // 本机记住的私密链接
   // 云端服务（Supabase）的项目地址和公开密钥。这两项本来就是给公开页面用的，
@@ -412,7 +442,10 @@ ul{list-style:none}
   var DEFAULT_NICK = '生活健康助手';
   var SITE_NAME = '我的健康记录';
   var AVATAR = '🌱';
-  var CUP = 250, GOAL = 2000;
+  // CUP：快捷方式一次记多少；自己填的量在 ML_MIN–ML_MAX 之间
+  var CUP = 250, ML_MIN = 1, ML_MAX = 2000;
+  // 目标按天保存在云端。DEFAULT_GOAL：从没设过目标的日子按这个数算（要和云端一致）
+  var DEFAULT_GOAL = 2000, GOAL_MIN = 100, GOAL_MAX = 10000;
   var WATER = '#1E90FF';
   // distance: 记公里+分钟；pace: 显示配速
   var SPORTS = [
@@ -500,10 +533,29 @@ ul{list-style:none}
     SPORTS.forEach(function (sp) { if (!out[sp.name]) out[sp.name] = free.shift() || PALETTE[0]; });
     return out;
   }
+  // 每天记下的目标：只留合规的行，按日期从早到晚排好
+  function cleanGoals(list) {
+    var seen = {}, out = [];
+    (Array.isArray(list) ? list : []).forEach(function (g) {
+      if (!g || !isDay(g.day) || !isNum(g.ml) || g.ml !== Math.floor(g.ml)) return;
+      if (g.ml < GOAL_MIN || g.ml > GOAL_MAX || seen[g.day]) return;
+      seen[g.day] = true;
+      out.push({ day: g.day, ml: g.ml });
+    });
+    out.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
+    return out;
+  }
+  // 某一天的目标 = 日期不晚于那天的最近一行；一行都没有就是默认值（和云端同一条规则）
+  function goalOf(day) {
+    var g = DEFAULT_GOAL;
+    for (var i = 0; i < state.goals.length && state.goals[i].day <= day; i++) g = state.goals[i].ml;
+    return g;
+  }
   function blankState() {
     return {
       nickname: DEFAULT_NICK, colors: cleanColors(null), sport: SPORTS[0].name,
-      water: [], workouts: [], pending: [], cancel: [], loaded: false, syncedAt: 0
+      water: [], workouts: [], goals: [], goalsKnown: false,
+      pending: [], cancel: [], loaded: false, syncedAt: 0
     };
   }
   function loadState() {
@@ -524,7 +576,9 @@ ul{list-style:none}
         });
       }
       if (Array.isArray(raw.cancel)) s.cancel = raw.cancel.filter(function (x) { return typeof x === 'string'; });
-      s.loaded = raw.loaded === true;
+      if (raw.goalsKnown === true && Array.isArray(raw.goals)) { s.goals = cleanGoals(raw.goals); s.goalsKnown = true; }
+      // 旧版本留下的副本里没有目标：按“还没读到过”处理，等云端读到了再显示，不把它当成没设过目标
+      s.loaded = raw.loaded === true && s.goalsKnown;
       if (okTs(raw.syncedAt)) s.syncedAt = raw.syncedAt;
     }
     state = s;
@@ -592,6 +646,8 @@ ul{list-style:none}
       throw { why: 'net' };
     }).then(function (j) {
       if (!j || j.ok !== true || !j.state) throw { why: (j && typeof j.error === 'string') ? j.error : 'bad_reply' };
+      // 回复里没有带目标：算作没读到，不能当成“没设过目标”
+      if (!Array.isArray(j.state.goals)) throw { why: 'bad_reply' };
       return j.state;
     });
   }
@@ -611,6 +667,8 @@ ul{list-style:none}
     if (w === 'http') return '云端服务出错（代码 ' + e.status + '）';
     if (w === 'bad_key') return '私密链接无效或已作废';
     if (w === 'bad_record') return '云端没有接受这条记录';
+    if (w === 'bad_goal') return '云端没有接受这个目标';
+    if (w === 'bad_day') return '云端没有接受这个日期（设备时间可能不准）';
     if (w === 'full') return '云端的记录已满';
     return '云端返回了无法识别的结果';
   }
@@ -633,6 +691,8 @@ ul{list-style:none}
     state.workouts = shown.filter(function (r) { return r.kind === 'workout'; });
     state.nickname = cleanNick(st.nickname);
     state.colors = cleanColors(st.colors);
+    state.goals = cleanGoals(st.goals);
+    state.goalsKnown = true;
     state.pending = state.pending.filter(function (p) { return !seen[p.rec.id]; }); // 云端已有的就是存上了
     state.loaded = true;
     state.syncedAt = Date.now();
@@ -779,11 +839,13 @@ ul{list-style:none}
       });
     });
     var pend = state.pending.filter(function (p) { return p.rec.day === k; });
+    var goal = goalOf(k); // 这一天的目标
     return {
+      goal: goal,
       pendWater: pend.filter(function (p) { return p.rec.kind === 'water'; }),
       pendWorkouts: pend.filter(function (p) { return p.rec.kind === 'workout'; }),
       water: water, workouts: workouts, sums: sums, total: total,
-      pct: Math.round(total / GOAL * 100), remain: Math.max(0, GOAL - total), over: Math.max(0, total - GOAL)
+      pct: Math.round(total / goal * 100), remain: Math.max(0, goal - total), over: Math.max(0, total - goal)
     };
   }
 
@@ -858,10 +920,11 @@ ul{list-style:none}
     $('dayNoteText').textContent = isToday ? '' : '现在记的内容会补到 ' + dayLabel(day) + '，不计入今天。';
 
     // 饮水
+    $('goalVal').textContent = d.goal;
     $('waterTotal').textContent = d.total;
     $('waterPct').textContent = d.pct + '%';
     var bar = $('ringBar');
-    var p = Math.min(1, d.total / GOAL);
+    var p = Math.min(1, d.total / d.goal);
     bar.style.visibility = p > 0 ? 'visible' : 'hidden';
     bar.setAttribute('stroke-dasharray', (RING_C * p).toFixed(2) + ' ' + RING_C.toFixed(2));
     var left = $('waterLeft');
@@ -877,10 +940,12 @@ ul{list-style:none}
     }
     $('waterLabel').textContent = W + '合计';
     $('addWater').textContent = isToday ? '＋ 喝一杯 · 250 毫升' : '＋ 补记一杯 · 250 毫升';
+    $('addMl').textContent = isToday ? '记录' : '补记';
     $('waterLogTitle').textContent = d.water.length ? W + '记录（' + d.water.length + ' 杯）' : W + '记录';
     var wl = $('waterLog');
     wl.textContent = '';
-    d.pendWater.forEach(function (p) { wl.appendChild(pendingLi(p, CUP + ' 毫升')); });
+    // 没存上的记录显示它实际的毫升数
+    d.pendWater.forEach(function (p) { wl.appendChild(pendingLi(p, (isNum(p.rec.ml) ? p.rec.ml : CUP) + ' 毫升')); });
     if (!d.water.length && !d.pendWater.length) {
       wl.appendChild(el('li', 'hint', isToday ? '还没有喝水记录，点上面的按钮记第一杯' : '暂无记录'));
     }
@@ -995,6 +1060,7 @@ ul{list-style:none}
     if (isDay(v) && v < MIN_DAY) v = MIN_DAY;
     selDay = (isDay(v) && v < t) ? v : null;
     $('sportErr').textContent = '';
+    $('waterErr').textContent = '';
     render();
   }
   $('dayPrev').addEventListener('click', function () { setDay(shiftDay(selDay || today(), -1)); });
@@ -1009,6 +1075,26 @@ ul{list-style:none}
   $('addWater').addEventListener('click', function () {
     var rec = newRec('water');
     rec.ml = CUP;
+    $('waterErr').textContent = '';
+    addRecord(rec);
+  });
+
+  // 自己填这一次喝了多少：只认整数，前后空格忽略
+  $('mlForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('waterErr');
+    var v = String($('mlInput').value).trim();
+    var n = /^\d{1,6}$/.test(v) ? parseInt(v, 10) : NaN;
+    if (!(n >= ML_MIN && n <= ML_MAX)) {
+      err.textContent = '请填写 ' + ML_MIN + '–' + ML_MAX + ' 的整数（毫升）';
+      $('mlInput').focus();
+      return;
+    }
+    err.textContent = '';
+    $('mlInput').value = '';
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var rec = newRec('water');
+    rec.ml = n;
     addRecord(rec);
   });
 
@@ -1103,6 +1189,49 @@ ul{list-style:none}
     });
   });
 
+  // 目标：改的是当前选中的那一天；云端保存成功后才按新值显示
+  var goalDay = null;
+  $('goalBtn').addEventListener('click', function () {
+    var t = today();
+    goalDay = (selDay && selDay < t) ? selDay : t;
+    var input = $('goalInput');
+    $('goalDlgTitle').textContent = '修改 ' + dayLabel(goalDay) + ' 的目标';
+    $('goalTip').textContent = '填 ' + GOAL_MIN + '–' + GOAL_MAX + ' 的整数（毫升）。' +
+      (goalDay === t ? '从今天起生效：之后的日子会沿用，以前的日子不变。' : '只改这一天，其它日子不变。') +
+      '留空保存，这一天就沿用前一天的目标（' + goalOf(shiftDay(goalDay, -1)) + ' 毫升）。';
+    input.value = goalOf(goalDay);
+    $('goalErr').textContent = '';
+    openMask($('goalMask'));
+    input.focus(); input.select();
+  });
+  $('goalForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('goalSave');
+    if (btn.disabled || !goalDay) return;
+    var v = String($('goalInput').value).trim(), goal = null; // 留空 = 清空这一天的目标
+    if (v !== '') {
+      var n = /^\d{1,6}$/.test(v) ? parseInt(v, 10) : NaN;
+      if (!(n >= GOAL_MIN && n <= GOAL_MAX)) {
+        $('goalErr').textContent = '请填写 ' + GOAL_MIN + '–' + GOAL_MAX + ' 的整数；留空表示沿用前一天。目标没有改。';
+        return;
+      }
+      goal = n;
+    }
+    btn.disabled = true; btn.textContent = '保存中…';
+    $('goalErr').textContent = '';
+    var restore = function () { btn.disabled = false; btn.textContent = '保存'; };
+    enqueue('hr_set_goal', { p_day: goalDay, p_goal: goal }).then(function (st) {
+      restore();
+      applyCloud(st); render();
+      closeMask($('goalMask'));
+      toast('ok', goal === null ? '已清空，这一天沿用前一天的目标' : '目标已保存到云端');
+    }, function (err) {
+      restore();
+      if (gateIfBadKey(err)) return;
+      $('goalErr').textContent = '保存失败：' + reason(err) + '。目标没有改，可以再点“保存”重试。';
+    });
+  });
+
   /* ---------- 今日记录卡（Canvas 绘制，预览与保存为同一张图） ---------- */
   function roundRect(c, x, y, w, h, r) {
     c.beginPath();
@@ -1160,11 +1289,11 @@ ul{list-style:none}
     c.fillStyle = INK; font('700', 15);
     c.fillText('💧 饮水', P + 16, y0 + 26);
     c.textAlign = 'right'; c.fillStyle = SUB; font('400', 12);
-    c.fillText('目标 ' + GOAL + ' 毫升', W - P - 16, y0 + 26);
+    c.fillText('目标 ' + d.goal + ' 毫升', W - P - 16, y0 + 26);
     var cx = P + 16 + 44, cy = y0 + 94, R = 38;
     c.lineWidth = 9; c.strokeStyle = '#E6EEF7';
     c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
-    var p = Math.min(1, d.total / GOAL);
+    var p = Math.min(1, d.total / d.goal);
     if (p > 0) {
       c.strokeStyle = WATER; c.lineCap = 'round';
       c.beginPath(); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); c.stroke();
